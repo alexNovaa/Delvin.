@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revenue Leak Audit — Intake Form</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0D1410;
+    --surface: #131A15;
+    --surface2: #1A241C;
+    --border: rgba(255,255,255,0.07);
+    --border-active: rgba(80,200,100,0.4);
+    --green: #4CAF6E;
+    --green-bright: #5DDB82;
+    --green-dim: rgba(76,175,110,0.15);
+    --gold: #E8B84B;
+    --red: #E85A4B;
+    --white: #F0F4F1;
+    --muted: #6B7F70;
+    --text: #D4E0D6;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  /* Header bar */
+  .top-bar {
+    background: rgba(13,20,16,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+  }
+  .top-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--green);
+  }
+  .top-logo span { color: var(--gold); }
+
+  .container { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  .page-header { margin-bottom: 48px; }
+  .page-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--green-dim);
+    border: 1px solid var(--border-active);
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+  }
+  .page-tag::before { content: '●'; font-size: 8px; animation: blink 2s ease infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 4vw, 42px);
+    font-weight: 900;
+    color: var(--white);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+  h1 em { font-style: italic; color: var(--green-bright); }
+  .page-sub { font-size: 14px; color: var(--muted); line-height: 1.7; max-width: 520px; }
+
+  /* Form sections */
+  .form-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+  .form-section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 6px;
+  }
+  .form-section-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+  .form-grid { display: grid; gap: 18px; }
+  .form-grid-2 { grid-template-columns: 1fr 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 8px; }
+  .form-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--green);
+  }
+  .form-sublabel { font-size: 11px; color: var(--muted); margin-top: -4px; font-style: italic; }
+  .form-input, .form-select, .form-textarea {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--white);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.2s ease;
+    width: 100%;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--border-active);
+    background: rgba(76,175,110,0.05);
+  }
+  .form-input::placeholder { color: var(--muted); }
+  .form-textarea { min-height: 90px; resize: vertical; line-height: 1.6; }
+  .form-select option { background: #1A2A1C; color: var(--white); }
+
+  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 500;
+  }
+  .chip-label:hover { border-color: var(--border-active); color: var(--green); }
+  .chip-label input { display: none; }
+  .chip-label.checked { background: var(--green-dim); border-color: var(--border-active); color: var(--green-bright); font-weight: 600; }
+
+  .submit-row { margin-top: 32px; }
+  .submit-btn {
+    width: 100%;
+    background: var(--green);
+    color: var(--bg);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 18px 32px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+  }
+  .submit-btn:hover {
+    background: var(--green-bright);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(76,175,110,0.3);
+  }
+  .submit-note {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+
+  .success-screen {
+    display: none;
+    text-align: center;
+    padding: 60px 24px;
+  }
+  .success-screen.show { display: block; }
+  .success-icon {
+    width: 72px; height: 72px;
+    background: var(--green-dim);
+    border: 1px solid var(--border-active);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    margin: 0 auto 24px;
+  }
+  .success-screen h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: var(--white);
+    margin-bottom: 12px;
+  }
+  .success-screen p { font-size: 14px; color: var(--muted); line-height: 1.7; max-width: 420px; margin: 0 auto; }
+
+  @media (max-width: 640px) {
+    .form-grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-logo">Neo B2B <span>Revenue Systems</span></div>
+</div>
+
+<div class="container">
+
+  <div class="page-header">
+    <div class="page-tag">Audit Intake</div>
+    <h1>Audit <em>Intake Form</em></h1>
+    <p class="page-sub">Takes about 10 minutes. The more specific you are, the sharper the diagnosis you'll receive within 72 hours.</p>
+  </div>
+
+  <div id="intakeForm">
+
+    <!-- SECTION 1: BASICS -->
+    <div class="form-section">
+      <div class="form-section-title">01 — The Basics</div>
+      <div class="form-section-sub">Just the essentials to understand who you are and what you do.</div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" class="form-input" placeholder="Your name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" class="form-input" placeholder="your@email.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Coaching Niche</label>
+          <div class="form-sublabel">e.g. Sales coaching, Executive coaching, Leadership coaching</div>
+          <input type="text" class="form-input" placeholder="Be specific — not just 'business coach'">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Who Do You Coach?</label>
+          <div class="form-sublabel">Describe your ideal client in one sentence</div>
+          <input type="text" class="form-input" placeholder="e.g. Sales directors at B2B SaaS companies">
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 2: REVENUE & OFFER -->
+    <div class="form-section">
+      <div class="form-section-title">02 — Revenue & Offer</div>
+      <div class="form-section-sub">This tells me whether the math works for a meaningful audit. Be honest — these numbers stay between us.</div>
+      <div class="form-grid">
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Current Monthly Revenue</label>
+            <select class="form-select">
+              <option value="" disabled selected>Select range</option>
+              <option>$5,000 – $10,000/mo</option>
+              <option>$10,000 – $20,000/mo</option>
+              <option>$20,000 – $50,000/mo</option>
+              <option>$50,000 – $100,000/mo</option>
+              <option>$100,000+/mo</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Core Offer Price</label>
+            <select class="form-select">
+              <option value="" disabled selected>What does a client pay?</option>
+              <option>$1,000 – $2,500</option>
+              <option>$2,500 – $5,000</option>
+              <option>$5,000 – $10,000</option>
+              <option>$10,000 – $25,000</option>
+              <option>$25,000+</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Describe Your Core Offer</label>
+          <div class="form-sublabel">What do clients get? What's the format — 1:1, group, course, retainer?</div>
+          <textarea class="form-textarea" placeholder="e.g. 6-month 1:1 sales coaching program for VPs of Sales. Bi-weekly calls, Slack access, monthly pipeline review..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">How Many New Clients Per Month?</label>
+          <div class="form-sublabel">Average, currently</div>
+          <select class="form-select">
+            <option value="" disabled selected>Select</option>
+            <option>0 – 1 new clients/month</option>
+            <option>1 – 3 new clients/month</option>
+            <option>3 – 5 new clients/month</option>
+            <option>5+ new clients/month</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Client Lifetime Value</label>
+          <div class="form-sublabel">Total value of one client over a full engagement</div>
+          <select class="form-select">
+            <option value="" disabled selected>Select</option>
+            <option>Under $1,500</option>
+            <option>$1,500 – $3,000</option>
+            <option>$3,000 – $7,500</option>
+            <option>$7,500 – $20,000</option>
+            <option>$20,000+</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 3: FUNNEL ASSETS -->
+    <div class="form-section">
+      <div class="form-section-title">03 — Your Funnel Assets</div>
+      <div class="form-section-sub">Paste the URLs below. If something doesn't exist yet, leave it blank — that's useful information too.</div>
+      <div class="form-grid">
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Main Landing / Sales Page</label>
+            <input type="url" class="form-input" placeholder="https://...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Booking / Discovery Call Page</label>
+            <input type="url" class="form-input" placeholder="https://...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Lead Magnet / Opt-in Page</label>
+            <input type="url" class="form-input" placeholder="https://... (if applicable)">
+          </div>
+          <div class="form-group">
+            <label class="form-label">VSL or Webinar Page</label>
+            <input type="url" class="form-input" placeholder="https://... (if applicable)">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Platform</label>
+          <div class="chip-group" id="espChips">
+            <label class="chip-label"><input type="radio" name="esp" value="ActiveCampaign"> ActiveCampaign</label>
+            <label class="chip-label"><input type="radio" name="esp" value="ConvertKit"> Kit (ConvertKit)</label>
+            <label class="chip-label"><input type="radio" name="esp" value="Mailchimp"> Mailchimp</label>
+            <label class="chip-label"><input type="radio" name="esp" value="GoHighLevel"> GoHighLevel</label>
+            <label class="chip-label"><input type="radio" name="esp" value="Klaviyo"> Klaviyo</label>
+            <label class="chip-label"><input type="radio" name="esp" value="Other"> Other</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email List Size (Approx)</label>
+          <select class="form-select">
+            <option value="" disabled selected>Select</option>
+            <option>Under 500</option>
+            <option>500 – 2,000</option>
+            <option>2,000 – 5,000</option>
+            <option>5,000 – 15,000</option>
+            <option>15,000+</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 4: TRAFFIC & CONVERSION -->
+    <div class="form-section">
+      <div class="form-section-title">04 — Traffic & Conversion</div>
+      <div class="form-section-sub">This tells me where to focus the diagnostic. Rough estimates are fine.</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Primary Traffic Source</label>
+          <div class="chip-group" id="trafficChips">
+            <label class="chip-label"><input type="radio" name="traffic" value="Instagram"> Instagram</label>
+            <label class="chip-label"><input type="radio" name="traffic" value="YouTube"> YouTube</label>
+            <label class="chip-label"><input type="radio" name="traffic" value="LinkedIn"> LinkedIn</label>
+            <label class="chip-label"><input type="radio" name="traffic" value="Paid Ads"> Paid Ads</label>
+            <label class="chip-label"><input type="radio" name="traffic" value="Podcast"> Podcast</label>
+            <label class="chip-label"><input type="radio" name="traffic" value="Referrals"> Referrals</label>
+            <label class="chip-label"><input type="radio" name="traffic" value="Cold Outreach"> Cold Outreach</label>
+          </div>
+        </div>
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Landing Page Conversion Rate</label>
+            <div class="form-sublabel">Visitors who opt-in or book. Estimate if unsure.</div>
+            <select class="form-select">
+              <option value="" disabled selected>Select</option>
+              <option>Under 1%</option>
+              <option>1% – 2%</option>
+              <option>2% – 5%</option>
+              <option>5% – 10%</option>
+              <option>Over 10%</option>
+              <option>I don't know</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Discovery Call → Close Rate</label>
+            <div class="form-sublabel">How often do calls turn into clients?</div>
+            <select class="form-select">
+              <option value="" disabled selected>Select</option>
+              <option>Under 10%</option>
+              <option>10% – 20%</option>
+              <option>20% – 40%</option>
+              <option>Over 40%</option>
+              <option>I don't run discovery calls</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Where Do You Think You're Losing People?</label>
+          <div class="form-sublabel">Check all that apply — your instinct is useful even if you're not sure.</div>
+          <div class="chip-group" id="leakChips">
+            <label class="chip-label"><input type="checkbox" name="leak" value="zone1"> Attracting wrong audience</label>
+            <label class="chip-label"><input type="checkbox" name="leak" value="zone2"> Landing page not converting</label>
+            <label class="chip-label"><input type="checkbox" name="leak" value="zone3"> People don't trust me enough to buy</label>
+            <label class="chip-label"><input type="checkbox" name="leak" value="zone4"> Warm leads going cold / no follow-up</label>
+            <label class="chip-label"><input type="checkbox" name="leak" value="zone5"> My offer sounds like everyone else's</label>
+            <label class="chip-label"><input type="checkbox" name="leak" value="unknown"> I genuinely don't know</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 5: HISTORY & CONTEXT -->
+    <div class="form-section">
+      <div class="form-section-title">05 — History & Context</div>
+      <div class="form-section-sub">This is where I find the patterns. The more specific you are, the sharper the diagnosis.</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">What Have You Already Tried to Fix This?</label>
+          <div class="form-sublabel">Copywriters, funnel builders, ads, courses, agency retainers — anything.</div>
+          <textarea class="form-textarea" placeholder="e.g. Hired a copywriter in Jan for $3,500 — rewrote landing page. Conversion rate didn't improve. Ran Facebook ads for 3 months, $1,200 spend, 4 leads, 0 closed..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">What Does Success Look Like to You?</label>
+          <div class="form-sublabel">Be specific. How many clients, what revenue, in what timeframe?</div>
+          <textarea class="form-textarea" placeholder="e.g. 3 new $5k clients per month consistently. Get to $50k/month without increasing my content output..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Anything Else I Should Know?</label>
+          <div class="form-sublabel">Seasonality, recent pivots, upcoming launches, constraints — anything relevant.</div>
+          <textarea class="form-textarea" placeholder="Optional but useful..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUBMIT -->
+    <div class="submit-row">
+      <button class="submit-btn" onclick="handleSubmit()">Submit Intake Form →</button>
+      <p class="submit-note">Your audit will be delivered within 72 hours of form submission.<br>You'll receive a confirmation email with next steps immediately after submitting.</p>
+    </div>
+
+  </div>
+
+  <!-- SUCCESS -->
+  <div class="success-screen" id="successScreen">
+    <div class="success-icon">✓</div>
+    <h2>Intake Received</h2>
+    <p>Your audit is now in the queue. You'll receive your full Revenue Leak Audit — zone diagnostic, ranked leaks, revenue impact estimate, and repair roadmap — within 72 hours.</p>
+  </div>
+
+</div>
+
+<script>
+  // Chip interactivity
+  document.querySelectorAll('.chip-group').forEach(group => {
+    group.addEventListener('change', e => {
+      const input = e.target;
+      if (input.type === 'radio') {
+        group.querySelectorAll('.chip-label').forEach(l => l.classList.remove('checked'));
+        input.closest('.chip-label').classList.add('checked');
+      } else if (input.type === 'checkbox') {
+        input.closest('.chip-label').classList.toggle('checked', input.checked);
+      }
+    });
+  });
+
+  // Form submit with Web3Forms
+  async function handleSubmit() {
+    const inputs = document.querySelectorAll('input[type="text"]');
+    const selects = document.querySelectorAll('select');
+    const textareas = document.querySelectorAll('textarea');
+    const urls = document.querySelectorAll('input[type="url"]');
+
+    const data = {
+      access_key: "83dfb858-c5b9-45ad-b181-5edff3ef411e",
+      subject: "New Audit Intake Form Submission",
+      name:             inputs[0]?.value || "Not provided",
+      email:            document.querySelector('input[type="email"]')?.value || "Not provided",
+      niche:            inputs[1]?.value || "Not provided",
+      icp:              inputs[2]?.value || "Not provided",
+      revenue:          selects[0]?.value || "Not provided",
+      offer_price:      selects[1]?.value || "Not provided",
+      offer_description: textareas[0]?.value || "Not provided",
+      new_clients:      selects[2]?.value || "Not provided",
+      ltv:              selects[3]?.value || "Not provided",
+      landing_page:     urls[0]?.value || "None",
+      booking_page:     urls[1]?.value || "None",
+      lead_magnet:      urls[2]?.value || "None",
+      vsl_page:         urls[3]?.value || "None",
+      email_platform:   document.querySelector('input[name="esp"]:checked')?.value || "Not selected",
+      list_size:        selects[4]?.value || "Not provided",
+      traffic_source:   document.querySelector('input[name="traffic"]:checked')?.value || "Not selected",
+      lp_conversion:    selects[5]?.value || "Not provided",
+      call_close:       selects[6]?.value || "Not provided",
+      leak_zones:       Array.from(document.querySelectorAll('input[name="leak"]:checked')).map(i => i.value).join(", ") || "None selected",
+      tried_before:     textareas[1]?.value || "Not provided",
+      success_looks_like: textareas[2]?.value || "Not provided",
+      other_context:    textareas[3]?.value || "Not provided",
+    };
+
+    try {
+      await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+    } catch(e) {
+      console.log("Submission error:", e);
+    }
+
+    // Show success regardless
+    document.getElementById('intakeForm').style.display = 'none';
+    document.getElementById('successScreen').classList.add('show');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
